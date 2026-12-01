@@ -53,6 +53,10 @@ class SobreScreen extends StatelessWidget {
       appBar: AgroPlantAppBar(
         backgroundColor: corAppBar,
         foregroundColor: escuro ? Colors.white : verde,
+        title: const Text(
+          'Sobre',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         showBackButton: true,
         logoWidth: 150,
         fallbackRoute: '/home',

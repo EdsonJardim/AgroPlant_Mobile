@@ -13,12 +13,33 @@ const Color fundo = Color(0xFFF7F2E8);
 const Color textoSecundario = Color(0xFF62594B);
 
 String _formatarDataBrasilMaquina(String data) {
-  if (data.isEmpty) return 'Não informada';
+  if (data.trim().isEmpty) return 'Não informada';
 
   try {
     return DateFormat('dd/MM/yyyy').format(DateTime.parse(data));
   } catch (_) {
-    return data;
+    try {
+      return DateFormat('dd/MM/yyyy').format(
+        DateFormat('dd/MM/yyyy').parseStrict(data),
+      );
+    } catch (_) {
+      return data;
+    }
+  }
+}
+
+String _dataParaCampoMaquina(String data) {
+  if (data.trim().isEmpty) return '';
+
+  try {
+    return DateFormat('dd/MM/yyyy').format(DateTime.parse(data));
+  } catch (_) {
+    try {
+      return DateFormat('dd/MM/yyyy')
+          .format(DateFormat('dd/MM/yyyy').parseStrict(data));
+    } catch (_) {
+      return '';
+    }
   }
 }
 
@@ -58,7 +79,11 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
     'Outro',
   ];
 
-  final List<String> _status = ['Operacional', 'Em manutenção', 'Inativa'];
+  final List<String> _status = [
+    'Operacional',
+    'Em manutenção',
+    'Inativa',
+  ];
 
   String _filtro = 'Todas';
 
@@ -74,7 +99,8 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
 
   Color get _corTexto => _escuro ? Colors.white : verde;
 
-  Color get _corTextoSecundario => _escuro ? Colors.white70 : textoSecundario;
+  Color get _corTextoSecundario =>
+      _escuro ? Colors.white70 : textoSecundario;
 
   Color get _corDestaque => _escuro ? verdeClaro : verde;
 
@@ -112,8 +138,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
 
       final correspondeFiltro =
           _filtro == 'Todas' ||
-          (_filtro == 'Operacionais' && maquina.status == 'Operacional') ||
-          (_filtro == 'Manutenção' && maquina.status == 'Em manutenção') ||
+          (_filtro == 'Operacionais' &&
+              maquina.status == 'Operacional') ||
+          (_filtro == 'Manutenção' &&
+              maquina.status == 'Em manutenção') ||
           (_filtro == 'Inativas' && maquina.status == 'Inativa');
 
       return correspondeBusca && correspondeFiltro;
@@ -121,19 +149,33 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
   }
 
   Future<void> _abrirFormulario({Maquina? maquina}) async {
-    final nomeController = TextEditingController(text: maquina?.nome ?? '');
+    final nomeController = TextEditingController(
+      text: maquina?.nome ?? '',
+    );
+
     final horasController = TextEditingController(
       text: maquina?.horasUso ?? '',
     );
-    final ultimaController = TextEditingController(
-      text: maquina?.ultimaManutencao ?? '',
-    );
-    final proximaController = TextEditingController(
-      text: maquina?.proximaManutencao ?? '',
-    );
-    final obsController = TextEditingController(text: maquina?.obs ?? '');
 
-    String tipo = _tipos.contains(maquina?.tipo) ? maquina!.tipo : 'Trator';
+    final ultimaController = TextEditingController(
+      text: _dataParaCampoMaquina(
+        maquina?.ultimaManutencao ?? '',
+      ),
+    );
+
+    final proximaController = TextEditingController(
+      text: _dataParaCampoMaquina(
+        maquina?.proximaManutencao ?? '',
+      ),
+    );
+
+    final obsController = TextEditingController(
+      text: maquina?.obs ?? '',
+    );
+
+    String tipo = _tipos.contains(maquina?.tipo)
+        ? maquina!.tipo
+        : 'Trator';
 
     String status = _status.contains(maquina?.status)
         ? maquina!.status
@@ -148,7 +190,9 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
       backgroundColor: _corFundo,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
       ),
       builder: (modalContext) {
         return StatefulBuilder(
@@ -160,14 +204,18 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
 
               try {
                 inicial = controller.text.isNotEmpty
-                    ? DateTime.parse(controller.text)
+                    ? DateFormat('dd/MM/yyyy')
+                        .parseStrict(controller.text)
                     : DateTime.now();
               } catch (_) {
                 inicial = DateTime.now();
               }
 
+              final escuro = _escuro;
+
               final data = await showDatePicker(
-                context: contextModal,
+                context: modalContext,
+                useRootNavigator: false,
                 initialDate: inicial,
                 firstDate: DateTime(2000),
                 lastDate: DateTime(2100),
@@ -176,9 +224,13 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                 cancelText: 'Cancelar',
                 confirmText: 'Confirmar',
                 builder: (context, child) {
+                  if (child == null) {
+                    return const SizedBox.shrink();
+                  }
+
                   return Theme(
                     data: Theme.of(context).copyWith(
-                      colorScheme: _escuro
+                      colorScheme: escuro
                           ? const ColorScheme.dark(
                               primary: verdeClaro,
                               onPrimary: Colors.white,
@@ -192,13 +244,14 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                               onSurface: verde,
                             ),
                     ),
-                    child: child!,
+                    child: child,
                   );
                 },
               );
 
-              if (data != null) {
-                controller.text = DateFormat('yyyy-MM-dd').format(data);
+              if (data != null && mounted) {
+                controller.text =
+                    DateFormat('dd/MM/yyyy').format(data);
                 atualizarModal(() {});
               }
             }
@@ -208,7 +261,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
               final horas = horasController.text.trim();
 
               if (nome.isEmpty) {
-                _mensagem('Informe o nome da máquina.', erro: true);
+                _mensagem(
+                  'Informe o nome da máquina.',
+                  erro: true,
+                );
                 return;
               }
 
@@ -220,9 +276,40 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                 return;
               }
 
-              if (ultimaController.text.isEmpty) {
-                _mensagem('Informe a data da última manutenção.', erro: true);
+              if (ultimaController.text.trim().isEmpty) {
+                _mensagem(
+                  'Informe a data da última manutenção.',
+                  erro: true,
+                );
                 return;
+              }
+
+              DateTime ultimaData;
+
+              try {
+                ultimaData = DateFormat('dd/MM/yyyy')
+                    .parseStrict(ultimaController.text.trim());
+              } catch (_) {
+                _mensagem(
+                  'Informe uma data válida para a última manutenção.',
+                  erro: true,
+                );
+                return;
+              }
+
+              DateTime? proximaData;
+
+              if (proximaController.text.trim().isNotEmpty) {
+                try {
+                  proximaData = DateFormat('dd/MM/yyyy')
+                      .parseStrict(proximaController.text.trim());
+                } catch (_) {
+                  _mensagem(
+                    'Informe uma data válida para a próxima manutenção.',
+                    erro: true,
+                  );
+                  return;
+                }
               }
 
               atualizarModal(() => salvando = true);
@@ -236,8 +323,12 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                   tipo: tipo,
                   status: status,
                   horasUso: horas,
-                  ultimaManutencao: ultimaController.text,
-                  proximaManutencao: proximaController.text,
+                  ultimaManutencao:
+                      DateFormat('yyyy-MM-dd').format(ultimaData),
+                  proximaManutencao: proximaData == null
+                      ? ''
+                      : DateFormat('yyyy-MM-dd')
+                          .format(proximaData),
                   obs: obsController.text.trim(),
                   createdAt: maquina?.createdAt ?? agora,
                   updatedAt: agora,
@@ -254,7 +345,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                 }
               } catch (e) {
                 atualizarModal(() => salvando = false);
-                _mensagem('Não foi possível salvar a máquina: $e', erro: true);
+                _mensagem(
+                  'Não foi possível salvar a máquina: $e',
+                  erro: true,
+                );
               }
             }
 
@@ -263,7 +357,8 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                 left: 20,
                 right: 20,
                 top: 12,
-                bottom: MediaQuery.of(contextModal).viewInsets.bottom + 20,
+                bottom:
+                    MediaQuery.of(contextModal).viewInsets.bottom + 20,
               ),
               child: SingleChildScrollView(
                 child: Column(
@@ -298,8 +393,12 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                         IconButton(
                           onPressed: salvando
                               ? null
-                              : () => Navigator.of(modalContext).pop(false),
-                          icon: Icon(Icons.close, color: _corTextoSecundario),
+                              : () => Navigator.of(modalContext)
+                                  .pop(false),
+                          icon: Icon(
+                            Icons.close,
+                            color: _corTextoSecundario,
+                          ),
                         ),
                       ],
                     ),
@@ -374,7 +473,9 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                       label: 'Última manutenção',
                       icone: Icons.event_outlined,
                       somenteLeitura: true,
-                      aoTocar: () => selecionarData(ultimaController),
+                      aoTocar: salvando
+                          ? null
+                          : () => selecionarData(ultimaController),
                       sufixo: Icon(
                         Icons.calendar_month_outlined,
                         color: _corDestaque,
@@ -386,7 +487,9 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                       label: 'Próxima manutenção',
                       icone: Icons.event_available_outlined,
                       somenteLeitura: true,
-                      aoTocar: () => selecionarData(proximaController),
+                      aoTocar: salvando
+                          ? null
+                          : () => selecionarData(proximaController),
                       sufixo: Icon(
                         Icons.calendar_month_outlined,
                         color: _corDestaque,
@@ -416,7 +519,9 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                               )
                             : const Icon(Icons.save_outlined),
                         label: Text(
-                          salvando ? 'Salvando...' : 'Salvar máquina',
+                          salvando
+                              ? 'Salvando...'
+                              : 'Salvar máquina',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -475,7 +580,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
           ),
           content: Text(
             'Deseja realmente excluir "${maquina.nome}"? Essa ação não poderá ser desfeita.',
-            style: TextStyle(color: _corTextoSecundario, fontSize: 16),
+            style: TextStyle(
+              color: _corTextoSecundario,
+              fontSize: 16,
+            ),
           ),
           actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           actions: [
@@ -483,11 +591,18 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
               width: double.infinity,
               height: 56,
               child: ElevatedButton.icon(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(false),
+                icon: const Icon(
+                  Icons.close,
+                  color: Colors.white,
+                ),
                 label: const Text(
                   'Cancelar',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: verde,
@@ -504,11 +619,18 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
               width: double.infinity,
               height: 56,
               child: ElevatedButton.icon(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                icon: const Icon(Icons.delete_outline, color: Colors.white),
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(true),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.white,
+                ),
                 label: const Text(
                   'Excluir',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red.shade700,
@@ -531,7 +653,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
       await _service.excluirMaquina(maquina.id);
       _mensagem('Máquina excluída com sucesso!');
     } catch (e) {
-      _mensagem('Não foi possível excluir a máquina: $e', erro: true);
+      _mensagem(
+        'Não foi possível excluir a máquina: $e',
+        erro: true,
+      );
     }
   }
 
@@ -544,7 +669,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
         foregroundColor: Colors.white,
         centerTitle: true,
         fallbackRoute: '/planilhas',
-        title: Text('Máquinas', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          'Máquinas',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _abrirFormulario(),
@@ -596,7 +724,9 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
           }
 
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: verde));
+            return const Center(
+              child: CircularProgressIndicator(color: verde),
+            );
           }
 
           final maquinas = snapshot.data ?? [];
@@ -605,10 +735,14 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
           final operacionais = maquinas
               .where((m) => m.status == 'Operacional')
               .length;
+
           final manutencao = maquinas
               .where((m) => m.status == 'Em manutenção')
               .length;
-          final inativas = maquinas.where((m) => m.status == 'Inativa').length;
+
+          final inativas = maquinas
+              .where((m) => m.status == 'Inativa')
+              .length;
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
@@ -624,7 +758,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
               const SizedBox(height: 6),
               Text(
                 'Acompanhe seus equipamentos e suas manutenções.',
-                style: TextStyle(fontSize: 14, color: _corTextoSecundario),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: _corTextoSecundario,
+                ),
               ),
               const SizedBox(height: 20),
               Row(
@@ -662,8 +799,13 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                 style: TextStyle(color: _corTexto),
                 decoration: InputDecoration(
                   hintText: 'Buscar máquina...',
-                  hintStyle: TextStyle(color: _corTextoSecundario),
-                  prefixIcon: Icon(Icons.search, color: _corDestaque),
+                  hintStyle: TextStyle(
+                    color: _corTextoSecundario,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: _corDestaque,
+                  ),
                   suffixIcon: _busca.text.isEmpty
                       ? null
                       : IconButton(
@@ -671,7 +813,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                             _busca.clear();
                             setState(() {});
                           },
-                          icon: Icon(Icons.close, color: _corTextoSecundario),
+                          icon: Icon(
+                            Icons.close,
+                            color: _corTextoSecundario,
+                          ),
                         ),
                   filled: true,
                   fillColor: _corCampo,
@@ -685,7 +830,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: _corDestaque, width: 2),
+                    borderSide: BorderSide(
+                      color: _corDestaque,
+                      width: 2,
+                    ),
                   ),
                 ),
               ),
@@ -753,7 +901,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
   }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 3),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 14,
+      ),
       decoration: BoxDecoration(
         color: _corCartao,
         borderRadius: BorderRadius.circular(15),
@@ -794,18 +945,31 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
       style: OutlinedButton.styleFrom(
         backgroundColor: selecionado ? verde : _corCartao,
         foregroundColor: selecionado ? Colors.white : _corTexto,
-        side: BorderSide(color: selecionado ? verdeClaro : _corBorda),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+        side: BorderSide(
+          color: selecionado ? verdeClaro : _corBorda,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 13,
+          vertical: 10,
+        ),
       ),
-      child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+      child: Text(
+        titulo,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
     );
   }
 
   Widget _estadoVazio(bool semCadastro) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 24,
+        vertical: 36,
+      ),
       decoration: BoxDecoration(
         color: _corCartao,
         borderRadius: BorderRadius.circular(18),
@@ -838,7 +1002,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                 ? 'Adicione sua primeira máquina para começar.'
                 : 'Tente alterar a busca ou selecionar outro filtro.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: _corTextoSecundario),
+            style: TextStyle(
+              fontSize: 14,
+              color: _corTextoSecundario,
+            ),
           ),
         ],
       ),
@@ -861,7 +1028,9 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
         border: Border.all(color: _corBorda),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: _escuro ? 0.12 : 0.035),
+            color: Colors.black.withValues(
+              alpha: _escuro ? 0.12 : 0.035,
+            ),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -949,13 +1118,17 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
             _linhaInformacao(
               Icons.event_outlined,
               'Última manutenção',
-              _formatarDataBrasilMaquina(maquina.ultimaManutencao),
+              _formatarDataBrasilMaquina(
+                maquina.ultimaManutencao,
+              ),
             ),
             const SizedBox(height: 11),
             _linhaInformacao(
               Icons.event_available_outlined,
               'Próxima manutenção',
-              _formatarDataBrasilMaquina(maquina.proximaManutencao),
+              _formatarDataBrasilMaquina(
+                maquina.proximaManutencao,
+              ),
             ),
             if (maquina.obs.trim().isNotEmpty) ...[
               const SizedBox(height: 11),
@@ -970,8 +1143,12 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _abrirFormulario(maquina: maquina),
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    onPressed: () =>
+                        _abrirFormulario(maquina: maquina),
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                    ),
                     label: const Text('Editar'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _corTexto,
@@ -979,23 +1156,33 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 11,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _confirmarExclusao(maquina),
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    onPressed: () =>
+                        _confirmarExclusao(maquina),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 18,
+                    ),
                     label: const Text('Excluir'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red.shade700,
-                      side: BorderSide(color: Colors.red.shade200),
+                      side: BorderSide(
+                        color: Colors.red.shade200,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 11,
+                      ),
                     ),
                   ),
                 ),
@@ -1007,11 +1194,19 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
     );
   }
 
-  Widget _linhaInformacao(IconData icone, String titulo, String valor) {
+  Widget _linhaInformacao(
+    IconData icone,
+    String titulo,
+    String valor,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icone, size: 18, color: _corDestaque),
+        Icon(
+          icone,
+          size: 18,
+          color: _corDestaque,
+        ),
         const SizedBox(width: 9),
         SizedBox(
           width: 132,
@@ -1039,21 +1234,33 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
     );
   }
 
-  InputDecoration _decoracao(String label, IconData icone) {
+  InputDecoration _decoracao(
+    String label,
+    IconData icone,
+  ) {
     return InputDecoration(
       labelText: label,
       labelStyle: TextStyle(color: _corTextoSecundario),
-      prefixIcon: Icon(icone, color: _corDestaque),
+      prefixIcon: Icon(
+        icone,
+        color: _corDestaque,
+      ),
       filled: true,
       fillColor: _corCampo,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 14,
+      ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: _corBorda),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: _corDestaque, width: 2),
+        borderSide: BorderSide(
+          color: _corDestaque,
+          width: 2,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -1061,7 +1268,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.red, width: 2),
+        borderSide: const BorderSide(
+          color: Colors.red,
+          width: 2,
+        ),
       ),
     );
   }
@@ -1083,7 +1293,10 @@ class _MaquinasScreenState extends State<MaquinasScreen> {
       onTap: aoTocar,
       maxLines: maxLinhas,
       style: TextStyle(color: _corTexto),
-      decoration: _decoracao(label, icone).copyWith(suffixIcon: sufixo),
+      decoration: _decoracao(
+        label,
+        icone,
+      ).copyWith(suffixIcon: sufixo),
     );
   }
 }

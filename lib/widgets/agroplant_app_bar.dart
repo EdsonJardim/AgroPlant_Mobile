@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
-class AgroPlantAppBar extends StatelessWidget implements PreferredSizeWidget {
+class AgroPlantAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
   const AgroPlantAppBar({
     super.key,
     this.backgroundColor = const Color(0xFFF7F2E8),
@@ -59,11 +60,17 @@ class AgroPlantAppBar extends StatelessWidget implements PreferredSizeWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onLogoTap ?? (showBackButton ? () => _voltar(context) : null),
         child: Padding(
-          padding: const EdgeInsets.only(left: 12, top: 8, bottom: 8, right: 8),
+          padding: const EdgeInsets.only(
+            left: 12,
+            top: 8,
+            bottom: 8,
+            right: 4,
+          ),
           child: SvgPicture.asset(
             'assets/images/fullLogo.svg',
+            width: logoWidth - 20,
+            height: 36,
             fit: BoxFit.contain,
-            alignment: Alignment.centerLeft,
           ),
         ),
       ),

@@ -128,7 +128,7 @@ class _GestaoScreenState extends State<GestaoScreen> {
     super.dispose();
   }
 
-  void _msg(String texto) {
+  void _msg(String texto, {bool erro = false}) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context)
@@ -137,7 +137,7 @@ class _GestaoScreenState extends State<GestaoScreen> {
         SnackBar(
           content: Text(texto),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: verde,
+          backgroundColor: erro ? Colors.red.shade700 : verde,
         ),
       );
   }
@@ -190,6 +190,10 @@ class _GestaoScreenState extends State<GestaoScreen> {
       lastDate: DateTime(2100),
       locale: const Locale('pt', 'BR'),
       builder: (context, child) {
+        if (child == null) {
+          return const SizedBox.shrink();
+        }
+
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: _escuro
@@ -206,7 +210,7 @@ class _GestaoScreenState extends State<GestaoScreen> {
                     onSurface: verde,
                   ),
           ),
-          child: child!,
+          child: child,
         );
       },
     );
@@ -243,17 +247,17 @@ class _GestaoScreenState extends State<GestaoScreen> {
     final data = _data.text.trim();
 
     if (descricao.isEmpty) {
-      _msg('Informe a descrição.');
+      _msg('Informe a descrição.', erro: true);
       return false;
     }
 
     if (valor == null || valor <= 0) {
-      _msg('Informe um valor válido maior que zero.');
+      _msg('Informe um valor válido maior que zero.', erro: true);
       return false;
     }
 
     if (data.isEmpty) {
-      _msg('Informe a data.');
+      _msg('Informe a data.', erro: true);
       return false;
     }
 
@@ -290,7 +294,7 @@ class _GestaoScreenState extends State<GestaoScreen> {
       return true;
     } catch (e) {
       debugPrint('Erro Gestão: $e');
-      _msg('Erro ao salvar lançamento.');
+      _msg('Erro ao salvar lançamento.', erro: true);
       return false;
     }
   }
@@ -600,7 +604,7 @@ class _GestaoScreenState extends State<GestaoScreen> {
       _msg('Lançamento excluído com sucesso!');
     } catch (e) {
       debugPrint('Erro ao excluir: $e');
-      _msg('Erro ao excluir lançamento.');
+      _msg('Erro ao excluir lançamento.', erro: true);
     }
   }
 

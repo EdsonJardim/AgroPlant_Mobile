@@ -757,7 +757,7 @@ class _SafraScreenState extends State<SafraScreen> {
           Icon(
             semCadastro ? Icons.grass_outlined : Icons.search_off_outlined,
             size: 48,
-            color: _verdeClaroSafra,
+            color: _corDestaque,
           ),
           const SizedBox(height: 14),
           Text(
@@ -942,7 +942,7 @@ class _SafraScreenState extends State<SafraScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icone, size: 18, color: _verdeClaroSafra),
+        Icon(icone, size: 18, color: _corDestaque),
         const SizedBox(width: 9),
         SizedBox(
           width: 125,

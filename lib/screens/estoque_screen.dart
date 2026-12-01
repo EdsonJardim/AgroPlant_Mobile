@@ -75,7 +75,8 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
 
   Color get _corTexto => _escuro ? Colors.white : verde;
 
-  Color get _corTextoSecundario => _escuro ? Colors.white70 : textoSecundario;
+  Color get _corTextoSecundario =>
+      _escuro ? Colors.white70 : textoSecundario;
 
   Color get _corDestaque => _escuro ? verdeClaro : verde;
 
@@ -89,7 +90,7 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
     super.dispose();
   }
 
-  void _msg(String mensagem) {
+  void _msg(String mensagem, {bool erro = false}) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context)
@@ -98,7 +99,7 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
         SnackBar(
           content: Text(mensagem),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: verde,
+          backgroundColor: erro ? Colors.red.shade700 : verde,
         ),
       );
   }
@@ -163,7 +164,7 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
     );
   }
 
-  Future<void> _selecionarData() async {
+  Future<void> _selecionarData(BuildContext modalContext) async {
     final agora = DateTime.now();
     DateTime inicial = DateTime(agora.year, agora.month, agora.day);
 
@@ -184,12 +185,17 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
     final escuro = _escuro;
 
     final data = await showDatePicker(
-      context: context,
+      context: modalContext,
+      useRootNavigator: false,
       initialDate: inicial,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
       locale: const Locale('pt', 'BR'),
       builder: (context, child) {
+        if (child == null) {
+          return const SizedBox.shrink();
+        }
+
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: escuro
@@ -206,7 +212,7 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
                     onSurface: verde,
                   ),
           ),
-          child: child!,
+          child: child,
         );
       },
     );
@@ -262,22 +268,25 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
     final data = _data.text.trim();
 
     if (produto.isEmpty) {
-      _msg('Informe o nome do produto.');
+      _msg('Informe o nome do produto.', erro: true);
       return false;
     }
 
     if (quantidade == null || quantidade <= 0) {
-      _msg('Informe uma quantidade válida maior que zero.');
+      _msg(
+        'Informe uma quantidade válida maior que zero.',
+        erro: true,
+      );
       return false;
     }
 
     if (preco == null || preco <= 0) {
-      _msg('Informe um preço válido maior que zero.');
+      _msg('Informe um preço válido maior que zero.', erro: true);
       return false;
     }
 
     if (data.isEmpty) {
-      _msg('Informe a data.');
+      _msg('Informe a data.', erro: true);
       return false;
     }
 
@@ -313,7 +322,10 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
 
       return true;
     } catch (_) {
-      _msg('Não foi possível salvar o produto. Tente novamente.');
+      _msg(
+        'Não foi possível salvar o produto. Tente novamente.',
+        erro: true,
+      );
       return false;
     }
   }
@@ -494,7 +506,9 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
                       readOnly: true,
                       enabled: !salvando,
                       style: TextStyle(color: corTexto),
-                      onTap: salvando ? null : _selecionarData,
+                      onTap: salvando
+                          ? null
+                          : () => _selecionarData(modalContext),
                       decoration: _dec(
                         context,
                         'Data',
@@ -649,7 +663,7 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
       _msg('Produto excluído do estoque com sucesso!');
     } catch (e) {
       debugPrint('Erro ao excluir produto do estoque: $e');
-      _msg('Erro ao excluir produto do estoque.');
+      _msg('Erro ao excluir produto do estoque.', erro: true);
     }
   }
 
@@ -803,7 +817,8 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
               if (todos.isEmpty)
                 _EstadoEstoque(
                   mensagem: 'Seu estoque está vazio.',
-                  descricao: 'Adicione produtos para acompanhar suas quantidades e valores.',
+                  descricao:
+                      'Adicione produtos para acompanhar suas quantidades e valores.',
                 )
               else if (lista.isEmpty)
                 _EstadoEstoque(mensagem: 'Nenhum produto encontrado.')

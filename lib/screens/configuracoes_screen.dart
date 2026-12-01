@@ -248,6 +248,11 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
       appBar: AgroPlantAppBar(
         backgroundColor: escuro ? const Color(0xFF202B23) : Colors.white,
         foregroundColor: escuro ? Colors.white : verde,
+        title: const Text(
+          'Configurações',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: false,
         showBackButton: true,
         logoWidth: 150,
         fallbackRoute: '/home',
@@ -396,7 +401,8 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
                     _cartaoOpcao(
                       icone: Icons.support_agent_rounded,
                       titulo: 'Suporte',
-                      descricao: 'Precisa de ajuda? Entre em contato com nossa equipe.',
+                      descricao:
+                          'Precisa de ajuda? Entre em contato com nossa equipe.',
                       acao: IconButton(
                         onPressed: _abrirSuporte,
                         icon: Icon(

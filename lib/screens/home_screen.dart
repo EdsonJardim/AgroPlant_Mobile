@@ -50,6 +50,18 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<void> _atualizarTela() async {
+    final novaConsulta = _adminService.consultarPerfilAdmin();
+
+    setState(() {
+      _perfilAdminFuture = novaConsulta;
+    });
+
+    try {
+      await novaConsulta;
+    } catch (_) {}
+  }
+
   void _abrirPropriedades() {
     context.push('/propriedade');
   }
@@ -448,104 +460,110 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          controller: _scrollController,
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (nome != null && nome.isNotEmpty) ...[
+        child: RefreshIndicator(
+          onRefresh: _atualizarTela,
+          color: corDetalhe,
+          backgroundColor: corCartao,
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (nome != null && nome.isNotEmpty) ...[
+                  Text(
+                    'Olá, $nome! 👋',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: corTexto,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 Text(
-                  'Olá, $nome! 👋',
+                  'Controle sua safra, reduza seus custos e aumente sua produtividade.',
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: 27,
                     fontWeight: FontWeight.bold,
+                    height: 1.2,
                     color: corTexto,
                   ),
                 ),
-                const SizedBox(height: 20),
-              ],
-              Text(
-                'Controle sua safra, reduza seus custos e aumente sua produtividade.',
-                style: TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2,
-                  color: corTexto,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Gerencie seus recursos agrícolas de forma simples e organizada.',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: corTextoSecundario,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 28),
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: corDetalhe,
-                    foregroundColor: Colors.white,
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-                  onPressed: _abrirPlanilhas,
-                  icon: const Icon(Icons.table_chart_outlined),
-                  label: const Text(
-                    'Acessar planilhas',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
+                const SizedBox(height: 16),
+                Text(
+                  'Gerencie seus recursos agrícolas de forma simples e organizada.',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: corTextoSecundario,
+                    height: 1.5,
                   ),
                 ),
-              ),
-              const SizedBox(height: 28),
-              _construirCartaoPropriedade(
-                escuro: escuro,
-                corCartao: corCartao,
-                corTexto: corTexto,
-                corTextoSecundario: corTextoSecundario,
-                corDetalhe: corDetalhe,
-              ),
-              const SizedBox(height: 20),
-              Center(
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.agriculture_outlined,
-                      color: corDetalhe,
-                      size: 28,
+                const SizedBox(height: 28),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: corDetalhe,
+                      foregroundColor: Colors.white,
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'AgroPlant',
+                    onPressed: _abrirPlanilhas,
+                    icon: const Icon(Icons.table_chart_outlined),
+                    label: const Text(
+                      'Acessar planilhas',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: corTexto,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Tecnologia e organização para o campo.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: corTextoSecundario,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 28),
+                _construirCartaoPropriedade(
+                  escuro: escuro,
+                  corCartao: corCartao,
+                  corTexto: corTexto,
+                  corTextoSecundario: corTextoSecundario,
+                  corDetalhe: corDetalhe,
+                ),
+                const SizedBox(height: 20),
+                Center(
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.agriculture_outlined,
+                        color: corDetalhe,
+                        size: 28,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'AgroPlant',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: corTexto,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tecnologia e organização para o campo.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: corTextoSecundario,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
