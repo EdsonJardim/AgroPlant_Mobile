@@ -55,25 +55,23 @@ class _SafraScreenState extends State<SafraScreen> {
     'Outro',
   ];
 
-  final List<String> _status = ['Em desenvolvimento', 'Em colheita', 'Inativa'];
+  final List<String> _status = [
+    'Em desenvolvimento',
+    'Em colheita',
+    'Inativa',
+  ];
 
   String _filtro = 'Todas';
 
   bool get _escuro => Theme.of(context).brightness == Brightness.dark;
 
   Color get _corFundo => _escuro ? const Color(0xFF121A14) : _fundoSafra;
-
   Color get _corCartao => _escuro ? const Color(0xFF202B23) : Colors.white;
-
   Color get _corTexto => _escuro ? Colors.white : _verdeSafra;
-
   Color get _corTextoSecundario =>
       _escuro ? Colors.white70 : _textoSecundarioSafra;
-
   Color get _corCampo => _escuro ? const Color(0xFF29372D) : Colors.white;
-
   Color get _corBorda => _escuro ? const Color(0xFF46594A) : _begeSafra;
-
   Color get _corDestaque => _escuro ? _verdeClaroSafra : _verdeSafra;
 
   @override
@@ -121,21 +119,66 @@ class _SafraScreenState extends State<SafraScreen> {
     }).toList();
   }
 
+  String _formatarEntradaMoeda(double valor) {
+    final centavos = (valor * 100).round().toString();
+    return _formatarDigitosMoeda(centavos);
+  }
+
+  String _formatarDigitosMoeda(String digitos) {
+    if (digitos.isEmpty) return '';
+
+    final numero = digitos.padLeft(3, '0');
+    final centavos = numero.substring(numero.length - 2);
+    final inteiro = numero.substring(0, numero.length - 2);
+
+    final buffer = StringBuffer();
+
+    for (int i = 0; i < inteiro.length; i++) {
+      if (i > 0 && (inteiro.length - i) % 3 == 0) {
+        buffer.write('.');
+      }
+
+      buffer.write(inteiro[i]);
+    }
+
+    return '${buffer.toString()},$centavos';
+  }
+
+  // Mesma conversão utilizada na tela Gestão.
+  double? _converterCusto(String texto) {
+    var valor = texto.trim().replaceAll(' ', '');
+
+    if (valor.isEmpty) return null;
+
+    if (valor.contains(',') && valor.contains('.')) {
+      valor = valor.replaceAll('.', '').replaceAll(',', '.');
+    } else {
+      valor = valor.replaceAll(',', '.');
+    }
+
+    return double.tryParse(valor);
+  }
+
   Future<void> _abrirFormulario({Safra? safra}) async {
     final plantacaoController = TextEditingController(
       text: safra?.plantacao ?? '',
     );
+
     final maquinarioController = TextEditingController(
       text: safra?.maquinario ?? '',
     );
+
     final tempoController = TextEditingController(
       text: safra?.tempoColheita ?? '',
     );
+
+    // Mesmo comportamento da Gestão: vazio no cadastro e valor atual na edição.
     final custoController = TextEditingController(
-      text: safra?.custo.toString() ?? '',
+      text: safra == null ? '' : safra.custo.toStringAsFixed(2),
     );
 
     String tipo = _tipos.contains(safra?.tipo) ? safra!.tipo : 'Soja';
+
     String status = _status.contains(safra?.status)
         ? safra!.status
         : 'Em desenvolvimento';
@@ -158,9 +201,7 @@ class _SafraScreenState extends State<SafraScreen> {
               final plantacao = plantacaoController.text.trim();
               final maquinario = maquinarioController.text.trim();
               final tempo = tempoController.text.trim();
-              final custo = double.tryParse(
-                custoController.text.trim().replaceAll(',', '.'),
-              );
+              final custo = _converterCusto(custoController.text);
 
               if (plantacao.isEmpty) {
                 _mensagem('Informe a plantação.', erro: true);
@@ -218,7 +259,10 @@ class _SafraScreenState extends State<SafraScreen> {
                 }
               } catch (erro) {
                 atualizarModal(() => salvando = false);
-                _mensagem('Não foi possível salvar a safra: $erro', erro: true);
+                _mensagem(
+                  'Não foi possível salvar a safra: $erro',
+                  erro: true,
+                );
               }
             }
 
@@ -261,7 +305,10 @@ class _SafraScreenState extends State<SafraScreen> {
                           onPressed: salvando
                               ? null
                               : () => Navigator.of(modalContext).pop(false),
-                          icon: Icon(Icons.close, color: _corTextoSecundario),
+                          icon: Icon(
+                            Icons.close,
+                            color: _corTextoSecundario,
+                          ),
                         ),
                       ],
                     ),
@@ -270,6 +317,7 @@ class _SafraScreenState extends State<SafraScreen> {
                       controller: plantacaoController,
                       label: 'Nome da plantação',
                       icone: Icons.grass_outlined,
+                      habilitado: !salvando,
                     ),
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
@@ -328,6 +376,7 @@ class _SafraScreenState extends State<SafraScreen> {
                       controller: maquinarioController,
                       label: 'Maquinário utilizado',
                       icone: Icons.precision_manufacturing_outlined,
+                      habilitado: !salvando,
                     ),
                     const SizedBox(height: 14),
                     _campo(
@@ -335,6 +384,7 @@ class _SafraScreenState extends State<SafraScreen> {
                       label: 'Tempo de colheita (HH:MM)',
                       icone: Icons.timer_outlined,
                       teclado: TextInputType.datetime,
+                      habilitado: !salvando,
                     ),
                     const SizedBox(height: 14),
                     _campo(
@@ -343,7 +393,9 @@ class _SafraScreenState extends State<SafraScreen> {
                       icone: Icons.attach_money,
                       teclado: const TextInputType.numberWithOptions(
                         decimal: true,
+                        signed: false,
                       ),
+                      habilitado: !salvando,
                     ),
                     const SizedBox(height: 24),
                     SizedBox(
@@ -547,9 +599,11 @@ class _SafraScreenState extends State<SafraScreen> {
           final colheita = todas
               .where((item) => item.status == 'Em colheita')
               .length;
+
           final desenvolvimento = todas
               .where((item) => item.status == 'Em desenvolvimento')
               .length;
+
           final inativas = todas
               .where((item) => item.status == 'Inativa')
               .length;
@@ -611,7 +665,10 @@ class _SafraScreenState extends State<SafraScreen> {
                             _busca.clear();
                             setState(() {});
                           },
-                          icon: Icon(Icons.close, color: _corTextoSecundario),
+                          icon: Icon(
+                            Icons.close,
+                            color: _corTextoSecundario,
+                          ),
                         ),
                   filled: true,
                   fillColor: _corCampo,
@@ -659,7 +716,9 @@ class _SafraScreenState extends State<SafraScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _escuro ? const Color(0xFF34483A) : _begeSafra,
+                      color: _escuro
+                          ? const Color(0xFF34483A)
+                          : _begeSafra,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -736,10 +795,15 @@ class _SafraScreenState extends State<SafraScreen> {
         backgroundColor: selecionado ? _verdeSafra : _corCartao,
         foregroundColor: selecionado ? Colors.white : _corTexto,
         side: BorderSide(color: selecionado ? _verdeSafra : _corBorda),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
-      child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+      child: Text(
+        titulo,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
     );
   }
 
@@ -777,7 +841,10 @@ class _SafraScreenState extends State<SafraScreen> {
                 ? 'Adicione sua primeira safra para começar.'
                 : 'Altere a busca ou selecione outro filtro.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: _corTextoSecundario),
+            style: TextStyle(
+              fontSize: 14,
+              color: _corTextoSecundario,
+            ),
           ),
         ],
       ),
@@ -971,18 +1038,7 @@ class _SafraScreenState extends State<SafraScreen> {
   }
 
   String _formatarMoeda(double valor) {
-    final partes = valor.toStringAsFixed(2).split('.');
-    final inteiro = partes[0];
-    final buffer = StringBuffer();
-
-    for (int i = 0; i < inteiro.length; i++) {
-      if (i > 0 && (inteiro.length - i) % 3 == 0) {
-        buffer.write('.');
-      }
-      buffer.write(inteiro[i]);
-    }
-
-    return 'R\$ ${buffer.toString()},${partes[1]}';
+    return 'R\$ ${_formatarEntradaMoeda(valor)}';
   }
 
   InputDecoration _decoracao(String label, IconData icone) {
@@ -992,7 +1048,10 @@ class _SafraScreenState extends State<SafraScreen> {
       prefixIcon: Icon(icone, color: _corDestaque),
       filled: true,
       fillColor: _corCampo,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 14,
+      ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: _corBorda),
@@ -1017,10 +1076,12 @@ class _SafraScreenState extends State<SafraScreen> {
     required String label,
     required IconData icone,
     TextInputType teclado = TextInputType.text,
+    bool habilitado = true,
   }) {
     return TextField(
       controller: controller,
       keyboardType: teclado,
+      enabled: habilitado,
       style: TextStyle(color: _corTexto),
       decoration: _decoracao(label, icone),
     );
